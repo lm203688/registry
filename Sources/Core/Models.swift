@@ -115,7 +115,7 @@ struct DayReport: Identifiable {
     var pollutionAfter: Int
 }
 
-enum RunPhase {
+enum RunPhase: Equatable {
     case desk
     case report
     case passed

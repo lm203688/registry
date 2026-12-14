@@ -285,6 +285,35 @@ final class RegistryGame: ObservableObject {
         return game
     }
 
+    static func previewFrozen() -> RegistryGame {
+        let game = RegistryGame(seedKey: "8814", isDaily: false)
+        game.day = 9
+        game.budget = -3
+        game.pollution = 22
+        game.archivedTotal = 11
+        game.erasedTotal = 6
+        game.vaultUsed = 7
+        game.vaultCap = 14
+        game.clerkPreview(3)
+        game.phase = .frozen
+        game.logLine = "BUDGET BELOW ZERO · THE DESK IS CLOSED"
+        return game
+    }
+
+    static func previewFailed() -> RegistryGame {
+        let game = RegistryGame(seedKey: "8814", isDaily: false)
+        game.day = 11
+        game.budget = 18
+        game.pollution = RegistryRules.pollutionCap
+        game.archivedTotal = 9
+        game.erasedTotal = 21
+        game.vaultUsed = 5
+        game.clerkPreview(4)
+        game.phase = .failed
+        game.logLine = "ARCHIVE UNCLEANABLE · FINAL AUDIT FAILED"
+        return game
+    }
+
     // Test-only helper used by the preview fixtures above.
     func clerkPreview(_ value: Int) {
         clerks = value

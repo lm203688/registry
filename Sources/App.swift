@@ -50,6 +50,10 @@ struct PreviewRoute: View {
             DeskView(game: RegistryGame.previewReport()) {}
         case "audit":
             DeskView(game: RegistryGame.previewEnd()) {}
+        case "frozen":
+            DeskView(game: RegistryGame.previewFrozen()) {}
+        case "failed":
+            DeskView(game: RegistryGame.previewFailed()) {}
         default:
             HomeView()
         }

@@ -51,5 +51,18 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_KEY_CFBundleDisplayName: Compile Errors Registry
     scheme:
-      testTargets: []
+      testTargets:
+        - RegistryTests
       gatherCoverageData: false
+
+  RegistryTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: Registry
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lixing.compileerrorsregistry.tests
+        GENERATE_INFOPLIST_FILE: YES

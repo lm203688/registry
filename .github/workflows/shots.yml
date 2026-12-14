@@ -76,12 +76,16 @@ jobs:
           shoot home iphone-home.png
           shoot desk iphone-desk.png
           shoot report iphone-report.png
+          shoot audit iphone-audit.png
+          shoot frozen iphone-frozen.png
+          shoot failed iphone-failed.png
           xcrun simctl shutdown "$UDID" 2>/dev/null || true
 
           boot "iPad Pro 13-inch (M4)"
           shoot home ipad-home.png
           shoot desk ipad-desk.png
           shoot report ipad-report.png
+          shoot audit ipad-audit.png
 
           for f in shots/*.png; do
             echo "$f $(sips -g pixelWidth -g pixelHeight "$f" | tr -d '\n')"
