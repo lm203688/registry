@@ -239,7 +239,7 @@ final class RegistryGame: ObservableObject {
 
     // MARK: Preview fixtures
     static func previewDesk() -> RegistryGame {
-        let game = RegistryGame(seedKey: "DESK-RUN", isDaily: false)
+        let game = RegistryGame(seedKey: "8814", isDaily: false)
         game.day = 4
         game.budget = 21
         game.pollution = 18
@@ -275,7 +275,7 @@ final class RegistryGame: ObservableObject {
     }
 
     static func previewEnd() -> RegistryGame {
-        let game = RegistryGame(seedKey: "DESK-RUN", isDaily: false)
+        let game = RegistryGame(seedKey: "8814", isDaily: false)
         game.day = 15
         game.budget = 47
         game.pollution = 31

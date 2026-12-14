@@ -70,20 +70,24 @@ struct HomeView: View {
     private var dayKey: String { RegistryGame.todayKey() }
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 20) {
-                masthead
-                dailyCard
-                runCard
-                dispositionLegend
-                rules
-                footer
+        GeometryReader { geo in
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 20) {
+                    masthead
+                    dailyCard
+                    runCard
+                    dispositionLegend
+                    rules
+                    footer
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 10)
+                .frame(maxWidth: 660, alignment: .leading)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: geo.size.height, alignment: .center)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 10)
-            .padding(.bottom, 28)
+            .background(Ink.ground)
         }
-        .background(Ink.ground)
         .fullScreenCover(item: $session) { item in
             DeskView(game: item.game) {
                 finish(item.game)

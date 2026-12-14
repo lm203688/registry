@@ -51,7 +51,7 @@ struct DeskView: View {
                     .font(Face.mono(17, weight: .semibold))
                     .tracking(3)
                     .foregroundStyle(Ink.body)
-                Text(game.isDaily ? "DAILY LEDGER · \(game.seedKey)" : "DESK RUN · \(game.seedKey)")
+                Text(game.isDaily ? "DAILY LEDGER · \(game.seedKey)" : "DESK RUN · SEED \(game.seedKey)")
                     .font(Face.label(10))
                     .tracking(1.4)
                     .foregroundStyle(Ink.dim)
@@ -61,7 +61,7 @@ struct DeskView: View {
                 Text("DAY \(String(format: "%02d", min(game.day, RegistryRules.runDays))) / \(RegistryRules.runDays)")
                     .font(Face.mono(13, weight: .medium))
                     .foregroundStyle(Ink.accent)
-                Text("CLERKS \(game.clerks) · CAP \(game.filed.count)/\(game.capacity)")
+                Text("CLERKS \(game.clerks) · CLOSED \(game.filed.count)/\(game.capacity)")
                     .font(Face.label(10))
                     .foregroundStyle(Ink.dim)
             }
