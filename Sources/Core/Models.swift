@@ -41,7 +41,7 @@ enum Disposition: String, CaseIterable, Identifiable {
 // MARK: - Records
 
 struct Record: Identifiable, Equatable {
-    let id: UUID
+    var id: UUID
     var code: String
     var title: String
     var year: Int

@@ -53,7 +53,7 @@ final class RegistryGame: ObservableObject {
         self.logLine = "FIRST INTAKE · THREE RECORDS ON THE BENCH"
     }
 
-    static func todayKey() -> String {
+    nonisolated static func todayKey() -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd"
