@@ -217,6 +217,7 @@ final class RegistryEngineTests: XCTestCase {
         g.fileDay()                                       // day 2
         XCTAssertEqual(g.day, 2)
         XCTAssertFalse(g.inbox.contains { $0.returned })
+        g.dismissReport()
 
         g.fileDay()                                       // day 3
         XCTAssertEqual(g.day, 3)
@@ -240,20 +241,27 @@ final class RegistryEngineTests: XCTestCase {
         XCTAssertTrue(g.runEnded)
     }
 
-    func testErasingEverythingCondemnsTheArchive() {
+    func testErasingEverythingDrivesPollutionUpAndEndsTheRun() {
         let g = makeGame()
         var iterations = 0
+        var expectedPollution = 0
         while !g.runEnded && iterations < 200 {
             while let r = g.inbox.first {
+                expectedPollution += r.pollution(for: .erase)
                 g.file(r, as: .erase)
             }
+            XCTAssertEqual(g.inbox.count, 0)              // bench cleared before the bell
             g.fileDay()
+            // nothing left over, so the overnight rot is zero
+            expectedPollution = min(RegistryRules.pollutionCap, expectedPollution)
+            XCTAssertEqual(g.pollution, expectedPollution)
             if g.phase == .report { g.dismissReport() }
             iterations += 1
         }
         XCTAssertTrue(g.runEnded)
-        XCTAssertEqual(g.phase, .failed)
-        XCTAssertEqual(g.pollution, RegistryRules.pollutionCap)
+        // burning every slip pays nothing, so payroll freezes the desk long before the archive caps out
+        XCTAssertEqual(g.phase, .frozen)
+        XCTAssertLessThan(g.pollution, RegistryRules.pollutionCap)
         XCTAssertLessThanOrEqual(g.day, RegistryRules.runDays)
     }
 
