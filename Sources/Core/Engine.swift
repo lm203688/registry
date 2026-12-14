@@ -280,6 +280,7 @@ final class RegistryGame: ObservableObject {
         game.budget = 47
         game.pollution = 31
         game.archivedTotal = 25
+        game.erasedTotal = 4
         game.vaultUsed = 9
         game.phase = .passed
         return game

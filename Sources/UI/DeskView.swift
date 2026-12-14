@@ -198,9 +198,9 @@ struct DeskView: View {
                     .font(Face.label(10))
                     .foregroundStyle(Ink.dim)
                 Spacer()
-                Text("OPEN \(game.capacityLeft) SLOT\(game.capacityLeft == 1 ? "" : "S")")
+                Text("SHELF \(game.shelfLeft) FREE · BENCH \(game.inbox.count)")
                     .font(Face.label(10))
-                    .foregroundStyle(game.capacityLeft > 0 ? Ink.accent : Ink.alarm)
+                    .foregroundStyle(game.shelfLeft > 0 ? Ink.accent : Ink.alarm)
             }
             .padding(.horizontal, 20)
 
@@ -515,7 +515,7 @@ struct EndOverlay: View {
     private var verdict: String {
         switch game.phase {
         case .passed:
-            if game.pollution < 30 { return "A clean archive. The next auditor gets a quiet desk." }
+            if game.erasedTotal == 0 { return "A clean archive. Not one slip was burned." }
             if game.pollution < 60 { return "Balance held. Some paper burned, nothing that shows." }
             return "You survived, but the archive knows your handwriting."
         case .frozen:
