@@ -21,6 +21,7 @@ struct DeskView: View {
                         }
                         SheetRule()
                         ledgerRow
+                        ledgerBook
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 18)
@@ -157,6 +158,46 @@ struct DeskView: View {
         }
     }
 
+    // MARK: Ledger book
+
+    private var ledgerBook: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Caption(text: "LEDGER BOOK")
+            bookRow("DAYS HELD", "\(min(game.day - 1, RegistryRules.runDays))")
+            bookRow("ARCHIVED TOTAL", "\(game.archivedTotal)")
+            bookRow("ERASED TOTAL", "\(game.erasedTotal)")
+            bookRow("PAYROLL PER DAY", "\(game.payroll)")
+            bookRow("SHELF SLOTS", "\(game.vaultUsed) OF \(game.vaultCap)")
+            SheetRule()
+            HStack(alignment: .firstTextBaseline) {
+                Text("PROJECTED AUDIT")
+                    .font(Face.label(10))
+                    .tracking(1.2)
+                    .foregroundStyle(Ink.dim)
+                Spacer()
+                Text("\(game.score)")
+                    .font(Face.mono(16, weight: .medium))
+                    .foregroundStyle(game.score >= 0 ? Ink.accent : Ink.alarm)
+            }
+        }
+        .padding(14)
+        .background(Ink.panel)
+        .overlay(RoundedRectangle(cornerRadius: 2).stroke(Ink.rule, lineWidth: 1))
+    }
+
+    private func bookRow(_ title: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(Face.label(10))
+                .tracking(1.2)
+                .foregroundStyle(Ink.dim)
+            Spacer()
+            Text(value)
+                .font(Face.mono(12, weight: .medium))
+                .foregroundStyle(Ink.body)
+        }
+    }
+
     // MARK: Footer
 
     private var footer: some View {
@@ -174,7 +215,7 @@ struct DeskView: View {
             .padding(.horizontal, 20)
 
             InstrumentButton(
-                title: game.filed.isEmpty ? "FILE THE DAY EMPTY" : "FILE THE DAY · \(game.filed.count) CLOSED",
+                title: game.filed.isEmpty ? "FILE THE DAY" : "FILE THE DAY · \(game.filed.count) CLOSED",
                 enabled: true,
                 action: { game.fileDay() }
             )
