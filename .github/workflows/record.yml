@@ -1,90 +1,56 @@
 name: Review recording
-
 on:
   workflow_dispatch:
-
-permissions:
-  contents: read
-
 jobs:
   record:
-    name: Simulator screen recording
     runs-on: macos-15
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install xcodegen
-        run: brew install xcodegen
-
       - name: Generate project
-        run: xcodegen generate
-
+        run: |
+          brew install xcodegen >/dev/null 2>&1 || true
+          xcodegen generate
       - name: Build for simulator
         run: |
-          set -o pipefail
           xcodebuild -project Registry.xcodeproj -scheme Registry -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > sim.log 2>&1 \
-            || (grep -n "error:" sim.log | head -30; tail -30 sim.log; exit 1)
-          ls -d build/Build/Products/Release-iphonesimulator/Registry.app
-
-      - name: Record each screen in the simulator
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -5
+      - name: Record each screen
         run: |
-          set -euo pipefail
-          APP=build/Build/Products/Release-iphonesimulator/Registry.app
-          BUNDLE=com.lixing.compileerrorsregistry
-          UDID=$(xcrun simctl list devices available --json | python3 -c "
-          import json,sys
-          d=json.load(sys.stdin)['devices']
-          pairs=[(v['name'],v['udid']) for k in d for v in d[k] if v.get('isAvailable',True)]
-          exact=[u for n,u in pairs if n.lower()=='iphone 16 pro max']
-          sub=[u for n,u in pairs if 'iphone 16 pro' in n.lower()]
-          print((exact or sub or [u for _,u in pairs])[0])
-          ")
-          echo "udid $UDID"
-          guarded () { perl -e 'alarm shift; exec @ARGV' "$@"; }
-          guarded 60 xcrun simctl boot "$UDID" || true
-          guarded 240 xcrun simctl bootstatus "$UDID" -b || true
-          guarded 180 xcrun simctl install "$UDID" "$APP"
-          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+          set -x
+          DEV=$(xcrun simctl list devices available | grep -E "iPhone 16 Pro Max \(" | head -1 | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/')
+          echo "device=$DEV"
+          perl -e 'alarm 90; exec @ARGV' xcrun simctl boot "$DEV" || true
+          perl -e 'alarm 300; exec @ARGV' xcrun simctl bootstatus "$DEV" -b || true
+          xcrun simctl status_bar "$DEV" override --time "9:41" --batteryState charged \
+            --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+          APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
+          echo "app=$APP"
+          perl -e 'alarm 300; exec @ARGV' xcrun simctl install "$DEV" "$APP"
+          # pre-warm: first cold launch is slow and would expose the home screen
+          xcrun simctl launch "$DEV" com.lixing.compileerrorsregistry > /dev/null || true
+          sleep 25
+          xcrun simctl terminate "$DEV" com.lixing.compileerrorsregistry > /dev/null 2>&1 || true
+          sleep 3
           mkdir -p out
-          shut () {
-            xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1 || true
-            sleep 1
-          }
-          clip () {
-            IDX="$1"
-            SCREEN="$2"
-            echo "== clip $IDX screen ${SCREEN:-home}"
-            xcrun simctl io "$UDID" recordVideo --codec=h264 --force "out/$IDX-registry.mp4" &
-            REC=$!
+          i=1
+          for S in desk audit filed frozen failed report; do
+            N=$(printf "%02d" "$i")
+            xcrun simctl recordVideo --codec=h264 --force "out/$N-$S.mp4" > /dev/null 2>&1 &
+            RP=$!
             sleep 2
-            if [ -z "$SCREEN" ]; then
-              xcrun simctl launch "$UDID" "$BUNDLE" > /dev/null 2>&1 || true
-            else
-              xcrun simctl launch "$UDID" "$BUNDLE" "--screen=$SCREEN" > /dev/null 2>&1 || true
-            fi
-            sleep 7
-            kill -INT $REC || true
-            wait $REC || true
-            shut
-          }
-          shut
-          clip 01 ""
-                    clip 02 audit
-          clip 03 filed
-          clip 04 frozen
-          clip 05 failed
-          clip 06 report
-          ls -l out
-          ls -l out
-          xcrun simctl shutdown "$UDID" || true
-
-      - name: Upload the recording
-        uses: actions/upload-artifact@v4
+            xcrun simctl launch "$DEV" com.lixing.compileerrorsregistry "--screen=$S" > /dev/null || true
+            sleep 9
+            kill -INT $RP || true
+            wait $RP 2>/dev/null || true
+            xcrun simctl terminate "$DEV" com.lixing.compileerrorsregistry > /dev/null 2>&1 || true
+            sleep 2
+            i=$((i+1))
+          done
+          ls -la out
+      - uses: actions/upload-artifact@v4
         with:
           name: registry-recording
-          path: out/0*.mp4
+          path: out/*.mp4
           if-no-files-found: error
-          retention-days: 7
