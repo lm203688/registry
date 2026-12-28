@@ -43,9 +43,10 @@ jobs:
           print((exact or sub or [u for _,u in pairs])[0])
           ")
           echo "udid $UDID"
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b || true
-          xcrun simctl install "$UDID" "$APP"
+          guarded () { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          guarded 60 xcrun simctl boot "$UDID" || true
+          guarded 240 xcrun simctl bootstatus "$UDID" -b || true
+          guarded 180 xcrun simctl install "$UDID" "$APP"
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
           mkdir -p out
           shut () {
@@ -56,14 +57,14 @@ jobs:
             IDX="$1"
             SCREEN="$2"
             echo "== clip $IDX screen ${SCREEN:-home}"
+            xcrun simctl io "$UDID" recordVideo --codec=h264 --force "out/$IDX-registry.mp4" &
+            REC=$!
+            sleep 2
             if [ -z "$SCREEN" ]; then
               xcrun simctl launch "$UDID" "$BUNDLE" > /dev/null 2>&1 || true
             else
               xcrun simctl launch "$UDID" "$BUNDLE" "--screen=$SCREEN" > /dev/null 2>&1 || true
             fi
-            sleep 4
-            xcrun simctl io "$UDID" recordVideo --codec=h264 --force "out/$IDX-registry.mp4" &
-            REC=$!
             sleep 7
             kill -INT $REC || true
             wait $REC || true
