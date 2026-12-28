@@ -37,7 +37,7 @@ jobs:
           i=1
           for S in desk audit filed frozen failed report; do
             N=$(printf "%02d" "$i")
-            xcrun simctl recordVideo --codec=h264 --force "out/$N-$S.mp4" > /dev/null 2>&1 &
+            xcrun simctl recordVideo --codec=h264 --force "out/$N-$S.mp4" &
             RP=$!
             sleep 2
             xcrun simctl launch "$DEV" com.lixing.compileerrorsregistry "--screen=$S" > /dev/null || true
@@ -46,6 +46,18 @@ jobs:
             wait $RP 2>/dev/null || true
             xcrun simctl terminate "$DEV" com.lixing.compileerrorsregistry > /dev/null 2>&1 || true
             sleep 2
+            if [ ! -s "out/$N-$S.mp4" ]; then
+              echo "retry $S"
+              xcrun simctl recordVideo --codec=h264 --force "out/$N-$S.mp4" &
+              RP=$!
+              sleep 2
+              xcrun simctl launch "$DEV" com.lixing.compileerrorsregistry "--screen=$S" > /dev/null || true
+              sleep 10
+              kill -INT $RP || true
+              wait $RP 2>/dev/null || true
+              xcrun simctl terminate "$DEV" com.lixing.compileerrorsregistry > /dev/null 2>&1 || true
+              sleep 2
+            fi
             i=$((i+1))
           done
           ls -la out
