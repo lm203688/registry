@@ -10,7 +10,7 @@ jobs:
   record:
     name: Simulator screen recording
     runs-on: macos-15
-    timeout-minutes: 35
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -29,7 +29,7 @@ jobs:
             || (grep -n "error:" sim.log | head -30; tail -30 sim.log; exit 1)
           ls -d build/Build/Products/Release-iphonesimulator/Registry.app
 
-      - name: Record the app in the simulator
+      - name: Record each screen in the simulator
         run: |
           set -euo pipefail
           APP=build/Build/Products/Release-iphonesimulator/Registry.app
@@ -37,10 +37,9 @@ jobs:
           UDID=$(xcrun simctl list devices available --json | python3 -c "
           import json,sys
           d=json.load(sys.stdin)['devices']
-          want='iphone 16 pro'
           pairs=[(v['name'],v['udid']) for k in d for v in d[k] if v.get('isAvailable',True)]
           exact=[u for n,u in pairs if n.lower()=='iphone 16 pro max']
-          sub=[u for n,u in pairs if want in n.lower()]
+          sub=[u for n,u in pairs if 'iphone 16 pro' in n.lower()]
           print((exact or sub or [u for _,u in pairs])[0])
           ")
           echo "udid $UDID"
@@ -49,29 +48,46 @@ jobs:
           xcrun simctl install "$UDID" "$APP"
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
           mkdir -p out
-          xcrun simctl io "$UDID" recordVideo --codec=h264 --force out/registry-raw.mp4 &
-          REC=$!
-          sleep 3
-          xcrun simctl launch "$UDID" "$BUNDLE" > /dev/null 2>&1 || true
-          sleep 8
-          for S in audit filed frozen failed report; do
+          shut () {
             xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1 || true
             sleep 1
-            xcrun simctl launch "$UDID" "$BUNDLE" "--screen=$S" > /dev/null 2>&1 || true
-            sleep 6
-          done
-          xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1 || true
-          sleep 1
-          kill -INT $REC || true
-          wait $REC || true
+          }
+          clip () {
+            IDX="$1"
+            SCREEN="$2"
+            echo "== clip $IDX screen ${SCREEN:-home}"
+            xcrun simctl io "$UDID" recordVideo --codec=h264 --force "out/$IDX-registry.mp4" &
+            REC=$!
+            sleep 2
+            if [ -z "$SCREEN" ]; then
+              xcrun simctl launch "$UDID" "$BUNDLE" > /dev/null 2>&1 || true
+            else
+              xcrun simctl launch "$UDID" "$BUNDLE" "--screen=$SCREEN" > /dev/null 2>&1 || true
+            fi
+            sleep 7
+            kill -INT $REC || true
+            wait $REC || true
+            shut
+          }
+          shut
+          clip 01 ""
+                    clip 02 audit
+          clip 03 filed
+          clip 04 frozen
+          clip 05 failed
+          clip 06 report
           ls -l out
-          ( ffprobe -v error -show_entries format=duration,size -of default=nw=1 out/registry-raw.mp4 || true )
+          printf "file '%s'\n" out/0*.mp4 | sort > list.txt
+          cat list.txt
+          ffmpeg -y -f concat -safe 0 -i list.txt -c copy "out/registry-review-demo.mp4" || \
+            ffmpeg -y -f concat -safe 0 -i list.txt -c:v libx264 -crf 23 -pix_fmt yuv420p "out/registry-review-demo.mp4"
+          ffprobe -v error -show_entries format=duration,size -of default=nw=1 "out/registry-review-demo.mp4"
           xcrun simctl shutdown "$UDID" || true
 
       - name: Upload the recording
         uses: actions/upload-artifact@v4
         with:
           name: registry-recording
-          path: out/*.mp4
+          path: out/registry-review-demo.mp4
           if-no-files-found: error
           retention-days: 7
